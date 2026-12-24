@@ -27,14 +27,7 @@ extension IETF.RFC.`4616`.Message {
         let authorization: IETF.RFC.`4616`.Part? =
             fields[0].isEmpty ? nil : try Self.part(fields[0], as: .authorization)
         let authentication = try Self.part(fields[1], as: .authentication)
-        let secret = try Self.part(fields[2], as: .password)
-
-        let password: IETF.RFC.`4616`.Password
-        do throws(IETF.RFC.`4616`.Part.Error) {
-            password = try IETF.RFC.`4616`.Password(secret.value)
-        } catch {
-            throw .invalid(.password, error)
-        }
+        let password = IETF.RFC.`4616`.Password(try Self.part(fields[2], as: .password))
 
         self.init(authorization: authorization, authentication: authentication, password: password)
     }

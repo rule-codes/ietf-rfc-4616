@@ -4,8 +4,12 @@ extension IETF.RFC.`4616` {
 
         private let part: Part
 
+        public init(_ part: Part) {
+            self.part = part
+        }
+
         public init(_ value: String) throws(Part.Error) {
-            self.part = try Part(value)
+            try self.init(Part(value))
         }
     }
 }
