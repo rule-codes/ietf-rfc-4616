@@ -20,23 +20,31 @@ extension IETF.RFC.`4616` {
 
 extension IETF.RFC.`4616`.Message {
 
+    @inlinable
     public init(utf8 bytes: some Swift::Collection<Byte>) throws(Error) {
-        let fields = bytes.map(\.bitPattern).split(separator: 0, omittingEmptySubsequences: false)
-        guard fields.count == 3 else { throw .separators(fields.dropFirst().count) }
+        let isSeparator = { (byte: Byte) in byte.bitPattern == 0 }
+        guard let first = bytes.firstIndex(where: isSeparator),
+            let second = bytes[bytes.index(after: first)...].firstIndex(where: isSeparator),
+            !bytes[bytes.index(after: second)...].contains(where: isSeparator)
+        else { throw .separators(bytes.count(where: isSeparator)) }
 
+        let name = bytes[..<first]
         let authorization: IETF.RFC.`4616`.Part? =
-            fields[0].isEmpty ? nil : try Self.part(fields[0], as: .authorization)
-        let authentication = try Self.part(fields[1], as: .authentication)
-        let password = IETF.RFC.`4616`.Password(try Self.part(fields[2], as: .password))
+            name.isEmpty ? nil : try Self.part(name, as: .authorization)
+        let authentication = try Self.part(bytes[bytes.index(after: first)..<second], as: .authentication)
+        let password = IETF.RFC.`4616`.Password(
+            try Self.part(bytes[bytes.index(after: second)...], as: .password)
+        )
 
         self.init(authorization: authorization, authentication: authentication, password: password)
     }
 
-    private static func part(
-        _ bytes: ArraySlice<UInt8>,
+    @usableFromInline
+    static func part(
+        _ bytes: some Swift::Collection<Byte>,
         as field: Field
     ) throws(Error) -> IETF.RFC.`4616`.Part {
-        guard let value = String(validating: bytes, as: UTF8.self) else { throw .encoding(field) }
+        guard let value = String(validating: bytes.lazy.map(\.bitPattern), as: UTF8.self) else { throw .encoding(field) }
         do throws(IETF.RFC.`4616`.Part.Error) {
             return try IETF.RFC.`4616`.Part(value)
         } catch {
