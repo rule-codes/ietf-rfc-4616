@@ -23,17 +23,18 @@ extension IETF.RFC.`4616`.Message {
     @inlinable
     public init(utf8 bytes: some Swift::Collection<Byte>) throws(Error) {
         let isSeparator = { (byte: Byte) in byte.bitPattern == 0 }
-        guard let first = bytes.firstIndex(where: isSeparator),
-            let second = bytes[bytes.index(after: first)...].firstIndex(where: isSeparator),
-            !bytes[bytes.index(after: second)...].contains(where: isSeparator)
-        else { throw .separators(bytes.count(where: isSeparator)) }
+        guard let first = bytes.firstIndex(where: isSeparator) else { throw .separators(0) }
+        let rest = bytes[bytes.index(after: first)...]
+        guard let second = rest.firstIndex(where: isSeparator) else { throw .separators(1) }
+        let last = rest[rest.index(after: second)...]
+        guard !last.contains(where: isSeparator) else { throw .separators(bytes.count(where: isSeparator)) }
 
         let name = bytes[..<first]
         let authorization: IETF.RFC.`4616`.Part? =
             name.isEmpty ? nil : try Self.part(name, as: .authorization)
-        let authentication = try Self.part(bytes[bytes.index(after: first)..<second], as: .authentication)
+        let authentication = try Self.part(rest[..<second], as: .authentication)
         let password = IETF.RFC.`4616`.Password(
-            try Self.part(bytes[bytes.index(after: second)...], as: .password)
+            try Self.part(last, as: .password)
         )
 
         self.init(authorization: authorization, authentication: authentication, password: password)
