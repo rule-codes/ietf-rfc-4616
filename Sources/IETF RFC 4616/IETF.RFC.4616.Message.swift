@@ -59,6 +59,6 @@ extension [Byte] {
     public init(_ message: IETF.RFC.`4616`.Message) {
         let authorization = message.authorization?.value ?? ""
         let text = "\(authorization)\0\(message.authentication.value)\0\(message.password.value)"
-        self = text.utf8.map(Byte.init(bitPattern:))
+        self = [Byte](utf8: text)
     }
 }

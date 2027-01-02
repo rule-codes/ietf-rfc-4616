@@ -6,7 +6,7 @@ import Testing
 struct `IETF.RFC.4616.Message Tests` {
 
     static func bytes(_ text: String) -> [Byte] {
-        text.utf8.map(Byte.init(bitPattern:))
+        [Byte](utf8: text)
     }
 
     @Test
